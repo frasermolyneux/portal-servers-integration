@@ -607,6 +607,49 @@ public class RconCoD4xCommandEndpointsTests : IClassFixture<CustomWebApplication
     }
 
     [Fact]
+    public async Task CoD4xAdminChangePassword_WhenSuccessful_AuditsUserWithoutPassword()
+    {
+        var gameServerId = Guid.NewGuid();
+        SetupGameServer(gameServerId, GameType.CallOfDuty4x);
+        SetupRconConfiguration(gameServerId, JsonConvert.SerializeObject(new { password = "secret" }));
+
+        var newPassword = "new-super-secret";
+        var rcon = new Mock<IRconClient>();
+        rcon.As<ICallOfDuty4xRconClient>()
+            .Setup(x => x.AdminChangePassword("admin", newPassword))
+            .ReturnsAsync("ok");
+        _factory.MockRconClientFactory
+            .Setup(x => x.CreateInstance(GameType.CallOfDuty4x, gameServerId, "127.0.0.1", 28960, "secret"))
+            .Returns(rcon.Object);
+
+        CreateGameServerEventDto? capturedEvent = null;
+        var gameServerEventsApi = new Mock<IGameServersEventsApi>();
+        gameServerEventsApi
+            .Setup(x => x.CreateGameServerEvent(It.IsAny<CreateGameServerEventDto>(), It.IsAny<CancellationToken>()))
+            .Callback<CreateGameServerEventDto, CancellationToken>((dto, _) => capturedEvent = dto)
+            .ReturnsAsync(new ApiResult(HttpStatusCode.OK, new ApiResponse()));
+        var versionedGameServerEventsApi = new Mock<IVersionedGameServersEventsApi>();
+        versionedGameServerEventsApi
+            .SetupGet(x => x.V1)
+            .Returns(gameServerEventsApi.Object);
+        _factory.MockRepositoryApiClient
+            .SetupGet(x => x.GameServersEvents)
+            .Returns(versionedGameServerEventsApi.Object);
+
+        var response = await _client.PostAsJsonAsync(
+            $"/v1.0/rcon/{gameServerId}/cod4x/admin/change-password",
+            new CoD4xAdminChangePasswordRequestDto { User = "admin", NewPassword = newPassword });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        rcon.As<ICallOfDuty4xRconClient>()
+            .Verify(x => x.AdminChangePassword("admin", newPassword), Times.Once);
+        Assert.NotNull(capturedEvent);
+        Assert.Equal("RconCoD4xAdminChangePassword", capturedEvent!.EventType);
+        Assert.Contains("admin", capturedEvent.EventData, StringComparison.Ordinal);
+        Assert.DoesNotContain(newPassword, capturedEvent.EventData, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task CoD4xAdminChangePassword_WhenNewPasswordContainsUnsupportedCharacters_ReturnsBadRequest()
     {
         var gameServerId = Guid.NewGuid();

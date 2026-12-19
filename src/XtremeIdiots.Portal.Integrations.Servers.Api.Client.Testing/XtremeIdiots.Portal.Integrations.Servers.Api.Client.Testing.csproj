@@ -18,7 +18,7 @@
 
   <ItemGroup>
     <PackageReference Include="MX.Api.Abstractions" Version="2.3.104" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>

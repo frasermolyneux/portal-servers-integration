@@ -16,6 +16,8 @@ updates:
           - "minor"
           - "patch"
     ignore:
+      - dependency-name: "Microsoft.Extensions.*"
+        versions: [">=11.0.0"]
       - dependency-name: "Microsoft.ApplicationInsights*"
         versions: [">=3.0.0"]
       - dependency-name: "Nerdbank.GitVersioning"

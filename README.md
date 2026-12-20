@@ -135,7 +135,12 @@ are `Failed`; transport failures use the existing API error response. Missing
 parsed identifiers and counts of unresolved rows, missing identifiers and explicit
 bot-address rows. Identifiers are not proof of human players; bots without an
 explicit marker cannot be distinguished. The observation contains no addresses or
-raw responses; legacy status fields are unchanged.
+raw responses; the legacy status response shape is unchanged.
+
+For classic CoD4, an IPv4 address concatenated with a port can have multiple valid
+interpretations. Such players remain in the status and roster, but their status IP
+is empty rather than guessed. An empty IP does not clear an address a consumer has
+already stored, and this behavior does not repair earlier observations.
 
 ## Rules native actions
 

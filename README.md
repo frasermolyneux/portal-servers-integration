@@ -139,8 +139,8 @@ raw responses; the legacy status response shape is unchanged.
 
 For classic CoD4, an IPv4 address concatenated with a port can have multiple valid
 interpretations. Such players remain in the status and roster, but their status IP
-is empty rather than guessed. An empty IP does not clear an address a consumer has
-already stored, and this behavior does not repair earlier observations.
+is empty rather than guessed. The current server agent retains a previously known
+IP when the status IP is empty; this does not repair earlier observations.
 
 ## Rules native actions
 

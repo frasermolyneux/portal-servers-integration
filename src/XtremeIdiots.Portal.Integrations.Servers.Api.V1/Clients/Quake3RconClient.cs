@@ -606,6 +606,7 @@ public partial class Quake3RconClient(ILogger logger) : IRconClient, IPlayerRost
 
         var endpointAndColumns = line.AsSpan(ip.Index);
         var lastOctetStart = ip.Value.LastIndexOf('.') + 1;
+        // Check every possible last-octet boundary, including alternate port/qport splits.
         for (var length = lastOctetStart + 1; length <= lastOctetStart + 3 && length < endpointAndColumns.Length; length++)
         {
             if (length != ip.Length &&

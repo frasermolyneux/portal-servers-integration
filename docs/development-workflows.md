@@ -6,13 +6,14 @@
 
 ### Feature Development (feature/*, bugfix/*, hotfix/*)
 - **build-and-test.yml**: Runs on push to feature/bugfix/hotfix branches
-  - Build and test via `dotnet-ci` composite action (multi-targets .NET 9 and 10)
+  - Build and test via `dotnet-ci` composite action (.NET 10 and 11 SDKs)
   - No deployments
   - Purpose: Fast feedback loop for WIP changes
 
 ### Pull Requests → main
 - **pr-verify.yml**: Validation pipeline (runs on PR open, updates, reopen, and ready for review)
-  - Build and test
+  - Build and test the solution via `dotnet-web-ci`, then publish the API web artifact
+  - Add `deploy-dev` to run Development Terraform plan+apply and deploy that artifact before merging
   - Terraform plan for dev (skips for dependabot and copilot/* unless labeled)
   - Terraform plan for prd (requires `run-prd-plan` label; copilot branches also require `run-dev-plan`)
   - Concurrency groups prevent parallel dev/prd operations

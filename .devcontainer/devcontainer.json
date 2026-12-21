@@ -3,7 +3,7 @@
 {
     "name": "C# (.NET)",
     // Or use a Dockerfile or Docker Compose file. More info: https://containers.dev/guide/dockerfile
-    "image": "mcr.microsoft.com/devcontainers/dotnet:9.0",
+    "image": "mcr.microsoft.com/devcontainers/dotnet:11.0",
     "customizations": {
         "vscode": {
             "extensions": [
@@ -19,6 +19,10 @@
         }
     },
     "features": {
+        "ghcr.io/devcontainers/features/dotnet:2": {
+            "version": "11.0.101",
+            "additionalVersions": "10.0"
+        },
         "ghcr.io/devcontainers/features/azure-cli:1": {
             "installBicep": true
         },

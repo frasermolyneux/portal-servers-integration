@@ -18,7 +18,10 @@
 * [Testing](/docs/testing.md) - Test strategy and package testing helpers for API client consumers
 
 ## Overview
-Versioned REST API that bridges the XtremeIdiots Portal with game servers: querying live status, running RCON operations, and syncing maps over FTP or SFTP. Uses ASP.NET Core 9 with Microsoft.Identity.Web for Entra-protected controllers, Application Insights telemetry with sampling, optional Azure App Configuration, and a generated Repository API client for portal data. Packages abstractions and API clients for reuse across the ecosystem and deploys to Azure App Service via Terraform with OIDC authentication.
+Versioned REST API that bridges the XtremeIdiots Portal with game servers: querying live status, running RCON operations, and syncing maps over FTP or SFTP. Uses ASP.NET Core 11 with Microsoft.Identity.Web for Entra-protected controllers, Application Insights telemetry with sampling, optional Azure App Configuration, and a generated Repository API client for portal data. Packages abstractions and API clients for reuse across the ecosystem and deploys to Azure App Service via Terraform with OIDC authentication.
+
+The dev container uses the .NET 11 image and installs SDK 11.0.101 to satisfy
+`global.json`, alongside the .NET 10 SDK for multi-targeted package tests.
 
 The service-account-only CoD4x `plugins/portal-health` endpoint returns the raw
 `portalpluginhealth` RCON response. Unsupported or absent plugin health output

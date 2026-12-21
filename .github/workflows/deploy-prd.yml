@@ -86,13 +86,29 @@ jobs:
           test-reporting: "true"
           dotnet-project: "XtremeIdiots.Portal.Integrations.Servers.Api.V1"
           dotnet-version: |
-            9.0.x
             10.0.x
+            11.0.x
           src-folder: "src"
           skip-nuget-artifact-upload: "true"
 
+      - id: api-info-version
+        shell: pwsh
+        run: |
+          $versionInfo = nbgv get-version -f json | ConvertFrom-Json
+          $assemblyInformationalVersion = $versionInfo.AssemblyInformationalVersion
+          if ([string]::IsNullOrWhiteSpace($assemblyInformationalVersion)) {
+            throw "Nerdbank.GitVersioning did not return the assembly informational version."
+          }
+          $buildVersion = $assemblyInformationalVersion.Split([char]'+')[0]
+          if ([string]::IsNullOrWhiteSpace($buildVersion)) {
+            throw "Nerdbank.GitVersioning did not return the API info build version."
+          }
+          Write-Host "API info build version: $buildVersion"
+          "api_info_build_version=$buildVersion" >> $env:GITHUB_OUTPUT
+
     outputs:
       build_version: ${{ steps.v1-ci.outputs.build_version }}
+      api_info_build_version: ${{ steps.api-info-version.outputs.api_info_build_version }}
 
   terraform-plan-and-apply-dev:
     if: github.event_name != 'schedule' && inputs.scope != 'maps-bootstrap'
@@ -170,21 +186,21 @@ jobs:
     concurrency:
       group: ${{ github.repository }}-dev
     steps:
-      - uses: frasermolyneux/actions/deploy-app-service@977ddbedf7f5c6e2fae98ff1d6ec6a9c7669d778 # deploy-app-service/v6.0.0
+      - uses: frasermolyneux/actions/deploy-app-service@977ddbedf7f5c6e2fae98ff1d6ec6a9c7669d778
         with:
           web-artifact-name: "XtremeIdiots.Portal.Integrations.Servers.Api.V1"
           web-app-name: ${{ needs.terraform-plan-and-apply-dev.outputs.web_app_name_v1 }}
           resource-group-name: ${{ needs.terraform-plan-and-apply-dev.outputs.web_app_resource_group_v1 }}
           info-url: "https://${{ needs.terraform-plan-and-apply-dev.outputs.web_app_name_v1 }}.azurewebsites.net/v1.0/info"
-          expected-version: ${{ needs.build-and-test.outputs.build_version }}
+          expected-version: ${{ needs.build-and-test.outputs.api_info_build_version }}
           AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
           AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
           AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
-      - uses: frasermolyneux/actions/wait-for-version@977ddbedf7f5c6e2fae98ff1d6ec6a9c7669d778 # wait-for-version/v6.0.0
+      - uses: frasermolyneux/actions/wait-for-version@977ddbedf7f5c6e2fae98ff1d6ec6a9c7669d778
         with:
           info-url: "https://${{ needs.terraform-plan-and-apply-dev.outputs.web_app_name_v1 }}.azurewebsites.net/v1.0/info"
-          expected-version: ${{ needs.build-and-test.outputs.build_version }}
+          expected-version: ${{ needs.build-and-test.outputs.api_info_build_version }}
 
   apim-api-import-dev:
     if: |
@@ -216,7 +232,7 @@ jobs:
           apim-resource-group: ${{ needs.terraform-plan-and-apply-dev.outputs.api_management_resource_group_name }}
           product-id: ${{ needs.terraform-plan-and-apply-dev.outputs.api_management_product_id }}
           info-url: "https://${{ needs.terraform-plan-and-apply-dev.outputs.web_app_name_v1 }}.azurewebsites.net/v1.0/info"
-          expected-version: ${{ needs.build-and-test.outputs.build_version }}
+          expected-version: ${{ needs.build-and-test.outputs.api_info_build_version }}
           AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
           AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
           AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
@@ -300,21 +316,21 @@ jobs:
     concurrency:
       group: ${{ github.repository }}-prd
     steps:
-      - uses: frasermolyneux/actions/deploy-app-service@977ddbedf7f5c6e2fae98ff1d6ec6a9c7669d778 # deploy-app-service/v6.0.0
+      - uses: frasermolyneux/actions/deploy-app-service@977ddbedf7f5c6e2fae98ff1d6ec6a9c7669d778
         with:
           web-artifact-name: "XtremeIdiots.Portal.Integrations.Servers.Api.V1"
           web-app-name: ${{ needs.terraform-plan-and-apply-prd.outputs.web_app_name_v1 }}
           resource-group-name: ${{ needs.terraform-plan-and-apply-prd.outputs.web_app_resource_group_v1 }}
           info-url: "https://${{ needs.terraform-plan-and-apply-prd.outputs.web_app_name_v1 }}.azurewebsites.net/v1.0/info"
-          expected-version: ${{ needs.build-and-test.outputs.build_version }}
+          expected-version: ${{ needs.build-and-test.outputs.api_info_build_version }}
           AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
           AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
           AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
-      - uses: frasermolyneux/actions/wait-for-version@977ddbedf7f5c6e2fae98ff1d6ec6a9c7669d778 # wait-for-version/v6.0.0
+      - uses: frasermolyneux/actions/wait-for-version@977ddbedf7f5c6e2fae98ff1d6ec6a9c7669d778
         with:
           info-url: "https://${{ needs.terraform-plan-and-apply-prd.outputs.web_app_name_v1 }}.azurewebsites.net/v1.0/info"
-          expected-version: ${{ needs.build-and-test.outputs.build_version }}
+          expected-version: ${{ needs.build-and-test.outputs.api_info_build_version }}
 
   apim-api-import-prd:
     if: |
@@ -345,7 +361,7 @@ jobs:
           apim-resource-group: ${{ needs.terraform-plan-and-apply-prd.outputs.api_management_resource_group_name }}
           product-id: ${{ needs.terraform-plan-and-apply-prd.outputs.api_management_product_id }}
           info-url: "https://${{ needs.terraform-plan-and-apply-prd.outputs.web_app_name_v1 }}.azurewebsites.net/v1.0/info"
-          expected-version: ${{ needs.build-and-test.outputs.build_version }}
+          expected-version: ${{ needs.build-and-test.outputs.api_info_build_version }}
           AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
           AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
           AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}

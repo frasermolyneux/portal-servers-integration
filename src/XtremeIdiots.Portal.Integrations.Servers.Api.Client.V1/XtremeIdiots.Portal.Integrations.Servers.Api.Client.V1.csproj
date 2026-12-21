@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-	<TargetFrameworks>net9.0;net10.0</TargetFrameworks>
+	<TargetFrameworks>net10.0;net11.0</TargetFrameworks>
 	<LangVersion>latest</LangVersion>
 	<RootNamespace>XtremeIdiots.Portal.Integrations.Servers.Api.Client.V1</RootNamespace>
 	<ImplicitUsings>enable</ImplicitUsings>
@@ -22,13 +22,13 @@
 
   <ItemGroup>
 	<PackageReference Include="Azure.Identity" Version="1.21.0" />
-	<PackageReference Include="Microsoft.Extensions.Caching.Abstractions" Version="10.0.16" />
-	<PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.16" />
-  <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
-  <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.16" />
-	<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
-	<PackageReference Include="Microsoft.Extensions.Options" Version="10.0.16" />
-	<PackageReference Include="MX.Api.Client" Version="2.3.105" />
+	<PackageReference Include="Microsoft.Extensions.Caching.Abstractions" Version="11.0.1" />
+	<PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="11.0.1" />
+  <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+  <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1" />
+	<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
+	<PackageReference Include="Microsoft.Extensions.Options" Version="11.0.1" />
+	<PackageReference Include="MX.Api.Client" Version="3.0.2" />
 	<PackageReference Include="RestSharp" Version="114.1.0" />
   </ItemGroup>
 

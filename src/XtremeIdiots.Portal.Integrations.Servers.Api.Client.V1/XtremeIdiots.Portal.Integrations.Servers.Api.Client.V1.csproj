@@ -22,13 +22,13 @@
 
   <ItemGroup>
 	<PackageReference Include="Azure.Identity" Version="1.21.0" />
-	<PackageReference Include="Microsoft.Extensions.Caching.Abstractions" Version="10.0.16" />
-	<PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.16" />
-  <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
-  <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.16" />
-	<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
-	<PackageReference Include="Microsoft.Extensions.Options" Version="10.0.16" />
-	<PackageReference Include="MX.Api.Client" Version="2.3.105" />
+	<PackageReference Include="Microsoft.Extensions.Caching.Abstractions" Version="11.0.1" />
+	<PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="11.0.1" />
+  <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+  <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1" />
+	<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
+	<PackageReference Include="Microsoft.Extensions.Options" Version="11.0.1" />
+	<PackageReference Include="MX.Api.Client" Version="3.0.2" />
 	<PackageReference Include="RestSharp" Version="114.1.0" />
   </ItemGroup>
 

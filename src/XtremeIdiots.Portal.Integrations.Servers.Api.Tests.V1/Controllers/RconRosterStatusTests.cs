@@ -188,6 +188,53 @@ public class RconRosterStatusTests
         Assert.Equal(1, data.Roster.UnparsedRowCount);
     }
 
+    [Fact]
+    public async Task Cod4Status_ExposesUnresolvedIpWithoutDroppingPlayer()
+    {
+        var id = Guid.NewGuid();
+        const string identity = "abcdef0123456789abcdef0123456789";
+        var repository = new Mock<IRepositoryApiClient> { DefaultValue = DefaultValue.Mock };
+        var server = JsonConvert.DeserializeObject<GameServerDto>(JsonConvert.SerializeObject(new
+        {
+            GameServerId = id,
+            GameType = (int)GameType.CallOfDuty4,
+            Hostname = "127.0.0.1",
+            QueryPort = 28960
+        }))!;
+        var config = JsonConvert.DeserializeObject<ConfigurationDto>(JsonConvert.SerializeObject(new
+        {
+            Namespace = "rcon",
+            Configuration = JsonConvert.SerializeObject(new { password = "test" })
+        }))!;
+        repository.Setup(x => x.GameServers.V1.GetGameServer(id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ApiResult<GameServerDto>(HttpStatusCode.OK, new ApiResponse<GameServerDto>(server)));
+        repository.Setup(x => x.GameServerConfigurations.V1.GetConfiguration(id, "rcon", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ApiResult<ConfigurationDto>(HttpStatusCode.OK, new ApiResponse<ConfigurationDto>(config)));
+        var player = Mock.Of<IRconPlayer>(p => p.Num == 1 && p.Guid == identity && p.Name == "Alice" && p.IpAddress == null);
+        var client = new Mock<IRconClient>();
+        client.As<IPlayerRosterRconClient>().Setup(x => x.GetPlayersWithRoster(It.IsAny<CancellationToken>()))
+            .Returns((new List<IRconPlayer> { player }, new RconRosterObservationDto
+            {
+                State = RconRosterState.Partial,
+                Players = [new RconRosterPlayerDto { Slot = 1, PlayerIdentifier = identity }]
+            }));
+        var factory = new Mock<IRconClientFactory>();
+        factory.Setup(x => x.CreateInstance(GameType.CallOfDuty4, id, "127.0.0.1", 28960, "test")).Returns(client.Object);
+        var telemetry = new TelemetryClient(new TelemetryConfiguration { TelemetryChannel = new Mock<ITelemetryChannel>().Object });
+        var controller = new Cod4RconController(Mock.Of<ILogger<Cod4RconController>>(), repository.Object, factory.Object,
+            telemetry, Mock.Of<IAuditLogger>())
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+
+        var result = Assert.IsType<ObjectResult>(await controller.Status(id));
+        var data = Assert.IsType<ApiResponse<RconStatusResponseDto>>(result.Value).Data!;
+        var resultPlayer = Assert.Single(data.Players);
+        Assert.Equal((1, identity, "Alice", ""), (resultPlayer.Num, resultPlayer.Guid, resultPlayer.Name, resultPlayer.IpAddress));
+        Assert.Equal(identity, Assert.Single(data.Roster!.Players).PlayerIdentifier);
+        Assert.Equal(RconRosterState.Partial, data.Roster.State);
+    }
+
     private sealed class LegacyStatus
     {
         public List<RconStatusPlayerDto> Players { get; set; } = [];

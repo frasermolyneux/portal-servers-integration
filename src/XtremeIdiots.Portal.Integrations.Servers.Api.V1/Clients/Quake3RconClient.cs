@@ -35,6 +35,12 @@ public partial class Quake3RconClient(ILogger logger) : IRconClient, IPlayerRost
     [GeneratedRegex(@"^\s*(?<num>[0-9]+)\s+(?<score>[0-9-]+)\s+(?<ping>[0-9]+)\s+(?<guid>[0-9]+)\s+(?<name>.*?)\s+(?<lastmsg>[0-9]+?)\s+" + IpAddressPattern + @":?(?<addressPort>-?[0-9]{1,5})\s*(?<qPort>-?[0-9]{1,5})\s+(?<rate>[0-9]+)$", RegexOptions.None, 1000)]
     private static partial Regex CallOfDuty5PlayerRegex();
 
+    [GeneratedRegex("^" + Ipv4Pattern + "$", RegexOptions.None, 1000)]
+    private static partial Regex Ipv4Regex();
+
+    [GeneratedRegex(@"^:?-?[0-9]{1,5}\s*-?[0-9]{1,5}\s+[0-9]+$", RegexOptions.None, 1000)]
+    private static partial Regex AddressSuffixRegex();
+
     protected GameType GameType { get; private set; }
     private string? _hostname;
     private int _queryPort;
@@ -86,7 +92,7 @@ public partial class Quake3RconClient(ILogger logger) : IRconClient, IPlayerRost
             var ping = match.Groups["ping"].Value;
             var guid = match.Groups["guid"].Value;
             var name = match.Groups["name"].Value.Trim();
-            var ipAddress = NormalizeIpAddress(match.Groups["ip"].Value);
+            var ipAddress = GetPlayerIpAddress(line, match);
             var qPort = match.Groups["qPort"].Value;
             var rate = match.Groups["rate"].Value;
 
@@ -588,6 +594,30 @@ public partial class Quake3RconClient(ILogger logger) : IRconClient, IPlayerRost
         }
 
         return ipAddress;
+    }
+
+    private string? GetPlayerIpAddress(string line, Match match)
+    {
+        var ip = match.Groups["ip"];
+        if (GameType != GameType.CallOfDuty4 || !Ipv4Regex().IsMatch(ip.Value))
+        {
+            return NormalizeIpAddress(ip.Value);
+        }
+
+        var endpointAndColumns = line.AsSpan(ip.Index);
+        var lastOctetStart = ip.Value.LastIndexOf('.') + 1;
+        // Check every possible last-octet boundary, including alternate port/qport splits.
+        for (var length = lastOctetStart + 1; length <= lastOctetStart + 3 && length < endpointAndColumns.Length; length++)
+        {
+            if (length != ip.Length &&
+                Ipv4Regex().IsMatch(endpointAndColumns[..length]) &&
+                AddressSuffixRegex().IsMatch(endpointAndColumns[length..]))
+            {
+                return null;
+            }
+        }
+
+        return ip.Value;
     }
 
     private static byte[] ExecuteCommandPacket(string rconPassword, string command)

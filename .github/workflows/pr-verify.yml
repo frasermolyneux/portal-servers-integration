@@ -35,7 +35,11 @@ jobs:
         shell: pwsh
         run: |
           $versionInfo = nbgv get-version -f json | ConvertFrom-Json
-          $buildVersion = $versionInfo.Version
+          $assemblyInformationalVersion = $versionInfo.AssemblyInformationalVersion
+          if ([string]::IsNullOrWhiteSpace($assemblyInformationalVersion)) {
+            throw "Nerdbank.GitVersioning did not return the assembly informational version."
+          }
+          $buildVersion = $assemblyInformationalVersion.Split([char]'+')[0]
           if ([string]::IsNullOrWhiteSpace($buildVersion)) {
             throw "Nerdbank.GitVersioning did not return the API info build version."
           }
@@ -159,7 +163,7 @@ jobs:
     concurrency:
       group: ${{ github.repository }}-dev
     steps:
-      - uses: frasermolyneux/actions/deploy-app-service@977ddbedf7f5c6e2fae98ff1d6ec6a9c7669d778 # deploy-app-service/v6.0.0
+      - uses: frasermolyneux/actions/deploy-app-service@977ddbedf7f5c6e2fae98ff1d6ec6a9c7669d778
         with:
           web-artifact-name: "XtremeIdiots.Portal.Integrations.Servers.Api.V1"
           web-app-name: ${{ needs.terraform-plan-and-apply-dev.outputs.web_app_name_v1 }}
@@ -170,7 +174,7 @@ jobs:
           AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
           AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
-      - uses: frasermolyneux/actions/wait-for-version@977ddbedf7f5c6e2fae98ff1d6ec6a9c7669d778 # wait-for-version/v6.0.0
+      - uses: frasermolyneux/actions/wait-for-version@977ddbedf7f5c6e2fae98ff1d6ec6a9c7669d778
         with:
           info-url: "https://${{ needs.terraform-plan-and-apply-dev.outputs.web_app_name_v1 }}.azurewebsites.net/v1.0/info"
           expected-version: ${{ needs.build-and-test.outputs.api_info_build_version }}

@@ -770,6 +770,103 @@ namespace XtremeIdiots.Portal.Integrations.Servers.Api.Tests.V1
             Assert.Equal("Unknown", result);
         }
 
+        [Theory]
+        [InlineData("192.168.1.50:28961 -5678", "192.168.1.50")]
+        [InlineData("192.168.1.5028961 -5678", "192.168.1.50")]
+        [InlineData("192.168.1.5028961-5678", "192.168.1.50")]
+        [InlineData("192.168.1.5-28961-5678", "192.168.1.5")]
+        [InlineData("10.0.0.1:42 7", "10.0.0.1")]
+        [InlineData("10.0.0.1234 42", null)]
+        [InlineData("10.0.0.125 1", null)]
+        [InlineData("10.0.0.1234-42", null)]
+        [InlineData("[2607:9b00:a200::10]:28960 40417", "2607:9b00:a200::10")]
+        public void GetPlayersWithRoster_Cod4_PreservesPlayersAndSuppressesAmbiguousIpv4(string endpointAndQport, string? expectedIp)
+        {
+            const string identity = "abcdef0123456789abcdef0123456789";
+            var response =
+                "map: mp_test\n" +
+                "num score ping guid name lastmsg address qport rate\n" +
+                "--- ----- ---- ---- ---- ------- ------- ----- ----\n" +
+                $"0 10 50 {identity} Alice 1 {endpointAndQport} 25000\n" +
+                "1 malformed human row\n";
+            _mockServer.RegisterCommandHandler("status", _ => MockUdpServer.CreateQuake3Response(response));
+            _mockServer.Start();
+
+            var (players, roster) = _rconClient.GetPlayersWithRoster(CancellationToken.None);
+
+            var player = Assert.Single(players);
+            Assert.Equal(0, player.Num);
+            Assert.Equal(identity, player.Guid);
+            Assert.Equal("Alice", player.Name);
+            Assert.Equal(expectedIp, player.IpAddress);
+            Assert.Equal(RconRosterState.Partial, roster.State);
+            var observed = Assert.Single(roster.Players);
+            Assert.Equal((0, identity), (observed.Slot, observed.PlayerIdentifier));
+            Assert.Equal(1, roster.UnparsedRowCount);
+            Assert.Equal(0, roster.MissingIdentityCount);
+            Assert.Equal(0, roster.KnownBotCount);
+        }
+
+        [Fact]
+        public void GetPlayersWithRoster_Cod4_KeepsAmbiguousPlayerAlongsideOtherSlots()
+        {
+            var response =
+                "map: mp_test\n" +
+                "num score ping guid name lastmsg address qport rate\n" +
+                "--- ----- ---- ---- ---- ------- ------- ----- ----\n" +
+                "0 10 50 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa Alice 1 10.0.0.1:42 7 25000\n" +
+                "1 20 60 bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb Bob 1 10.0.0.1234 42 25000\n" +
+                "2 30 70 cccccccccccccccccccccccccccccccc Carol 1 192.168.1.5028961-5678 25000\n";
+            _mockServer.RegisterCommandHandler("status", _ => MockUdpServer.CreateQuake3Response(response));
+            _mockServer.Start();
+
+            var (players, roster) = _rconClient.GetPlayersWithRoster(CancellationToken.None);
+
+            Assert.Equal(new[] { 0, 1, 2 }, players.Select(player => player.Num));
+            Assert.Equal(new[] { "10.0.0.1", null, "192.168.1.50" }, players.Select(player => player.IpAddress));
+            Assert.Equal(new[] { 0, 1, 2 }, roster.Players.Select(player => player.Slot));
+            Assert.Equal(players.Select(player => player.Guid), roster.Players.Select(player => player.PlayerIdentifier));
+            Assert.Equal(0, roster.UnparsedRowCount);
+            Assert.Equal(RconRosterState.Partial, roster.State);
+        }
+
+        [Fact]
+        public void GetPlayers_Cod4_KeepsAmbiguousPlayerWithoutAnIp()
+        {
+            var response =
+                "map: mp_test\n" +
+                "num score ping guid name lastmsg address qport rate\n" +
+                "--- ----- ---- ---- ---- ------- ------- ----- ----\n" +
+                "4 10 50 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa Alice 1 10.0.0.1234 42 25000\n";
+            _mockServer.RegisterCommandHandler("status", _ => MockUdpServer.CreateQuake3Response(response));
+            _mockServer.Start();
+
+            var player = Assert.Single(_rconClient.GetPlayers());
+
+            Assert.Equal(4, player.Num);
+            Assert.Null(player.IpAddress);
+        }
+
+        [Theory]
+        [InlineData(GameType.CallOfDuty2)]
+        [InlineData(GameType.CallOfDuty5)]
+        public void GetPlayersWithRoster_OtherGames_KeepExistingIpv4Parsing(GameType gameType)
+        {
+            _rconClient.Configure(gameType, _testServerId, "127.0.0.1", _mockServer.Port, TestRconPassword);
+            var response =
+                "map: mp_test\n" +
+                "num score ping guid name lastmsg address qport rate\n" +
+                "--- ----- ---- ---- ---- ------- ------- ----- ----\n" +
+                "0 10 50 123456789 Alice 1 10.0.0.1234 42 25000\n";
+            _mockServer.RegisterCommandHandler("status", _ => MockUdpServer.CreateQuake3Response(response));
+            _mockServer.Start();
+
+            var (players, roster) = _rconClient.GetPlayersWithRoster(CancellationToken.None);
+
+            Assert.Equal("10.0.0.123", Assert.Single(players).IpAddress);
+            Assert.Equal("123456789", Assert.Single(roster.Players).PlayerIdentifier);
+        }
+
         [Fact]
         public async Task GetPlayers_Cod4x_ParsesPlayerIdAsGuid()
         {

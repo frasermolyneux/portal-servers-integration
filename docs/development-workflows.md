@@ -26,6 +26,8 @@ Add `run-prd-plan` after source validation succeeds. A read-only job (`actions: 
 
 Only the latest matching source run's latest attempt counts. The verifier waits up to 15 minutes for missing or pending validation. Stale, failed, cancelled or skipped validation cannot authorize a plan; there is no fallback to an earlier pass. Check the source run before retrying; reapply the label after valid evidence is available. A label is not a substitute for current checks or review.
 
+To retry a label-requested Production plan, **re-run all PR Controls jobs**. Retrying only the plan reuses earlier outputs and fails because the verification attempt no longer matches. Once in the Production queue slot, both source and label plans check that the PR is still open, non-draft, labeled `run-prd-plan`, and on the same head and tested merge. Removing the label starts no work but invalidates plans still waiting for that check. If GitHub cannot confirm the request, Terraform does not run.
+
 `deploy-dev` is ignored for Dependabot deployments, including the label-only build. App Service uses the artifact and `/info` version from the same run. Label controls cannot replace a running or pending source build.
 
 PR Verify cancels only superseded source builds. Its environment jobs use `queue: max` in the existing shared Dev and Production groups. Other workflows, including deployments and teardown, retain the default single pending slot and can still displace pending PR jobs. Check the selected job and its downstream results rather than assuming a queued operation completed.

@@ -39,6 +39,7 @@ Run integration tests only when their API identity, configuration, and reachable
 Follow the shared [delivery workflow](https://github.com/frasermolyneux/.github/blob/main/docs/delivery-workflow.md).
 
 - Preserve the [PR Verify event matrix](docs/development-workflows.md#pull-requests). Only PR Verify source validation owns `build-and-test`, the evidence run name and its test summary. Keep label events in PR Controls: `run-prd-plan` must verify the current tested merge without rebuilding; `deploy-dev` needs its own same-run artifact and version gate.
+- Production plans must recheck the live PR, label, head and merge after queueing. Label retries require fresh verification in the same attempt: re-run all PR Controls jobs.
 - Keep control events out of source concurrency and never cancel running Terraform or deployment jobs to supersede a build. Development is ephemeral: scheduled teardown is expected, and scheduled Production maintenance skips Dev.
 - Terraform CLI compatibility and provider bounds are defined in `terraform/providers.tf`; exact selections come from the committed root CLI pin and provider lock. Keep the `azurerm` backend. Environment backend files are under `terraform/backends/`; variables are under `terraform/tfvars/`.
 - Remote state is consumed from platform workloads, platform monitoring, portal environments, and portal core. Do not change backend/state keys or output contracts casually.

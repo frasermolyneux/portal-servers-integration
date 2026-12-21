@@ -20,4 +20,4 @@ jobs:
         with:
           checkout-repo: 'false'
           setup-dotnet: 'true'
-          dotnet-version: '10.0.301'
+          dotnet-version: '11.0.101'

@@ -3,45 +3,47 @@
 ## Target Framework Policy
 
 ### NuGet Packages (Libraries)
-- **Target Frameworks:** `net9.0;net10.0`
+- **Target Frameworks:** `net10.0;net11.0`
 - **Projects:**
   - `XtremeIdiots.Portal.Integrations.Servers.Abstractions.V1`
   - `XtremeIdiots.Portal.Integrations.Servers.Api.Client.V1`
+  - `XtremeIdiots.Portal.Integrations.Servers.Api.Client.Testing`
 
-Both .NET 9 and .NET 10 are targeted to maximize compatibility for consumers of these packages.
+Packages support .NET 10 and .NET 11 consumers. .NET 9 is no longer targeted.
 
 ### Web Applications
-- **Target Framework:** `net9.0`
+- **Target Framework:** `net11.0`
 - **Projects:**
   - `XtremeIdiots.Portal.Integrations.Servers.Api.V1`
 
-Web applications remain on .NET 9 as they are deployment artifacts, not distributed packages.
+The API is deployed on .NET 11.
 
 ### Test Projects
-- **Target Frameworks:** `net9.0;net10.0`
+- **Library test frameworks:** `net10.0;net11.0`
+- **API and integration test framework:** `net11.0`
 
-All test projects multi-target to verify library behavior on both runtime versions.
+Package tests verify both supported target frameworks; API tests run against the deployed runtime target.
 
 ## Dependency Management
 
 ### Package Update Policy
 - **Minor/Patch versions:** Automatically updated via Dependabot
 - **Major versions:** Manual review required
-- **Compatibility:** All dependencies must support both .NET 9 and .NET 10
+- **Compatibility:** Dependencies must be compatible with .NET 10 and .NET 11 consumers
 
 ### Current Approach
 - No conditional package references based on target framework
 - Single dependency version for all target frameworks
-- Packages use versions compatible with both .NET 9 and .NET 10
+- Packages use versions compatible with both .NET 10 and .NET 11
 
 ## CI/CD Integration
 
 ### Build & Test
-GitHub Actions workflows build and test against both .NET 9 and .NET 10 SDKs:
+GitHub Actions workflows install the .NET 10 and .NET 11 SDKs:
 ```yaml
 dotnet-version: |
-  9.0.x
   10.0.x
+  11.0.x
 ```
 
 This ensures package compatibility and runtime behavior verification across both versions.
@@ -55,11 +57,4 @@ ignore:
 
 Major version updates require manual review to assess breaking changes and compatibility impact.
 
-## Package Versions
-
-Current strategy maintains packages at the highest version supporting both target frameworks:
-- Microsoft.Extensions.* packages: 10.0.2
-- Azure.Identity: 1.17.1
-- MX.Api.* packages: 2.2.31
-
-Web application-specific packages (e.g., `Microsoft.AspNetCore.Mvc.NewtonsoftJson`) remain at .NET 9 compatible versions.
+`global.json` pins the repository SDK to .NET 11.0.101 for local development and tooling.

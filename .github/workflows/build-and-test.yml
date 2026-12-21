@@ -36,8 +36,8 @@ jobs:
         with:
           test-reporting: "true"
           dotnet-version: |
-            9.0.x
             10.0.x
+            11.0.x
           src-folder: "src"
 
   terraform-plan-dev:

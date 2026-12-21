@@ -26,6 +26,7 @@ jobs:
             terraform:terraform/**
 
   build-and-test:
+    name: Feature build and test
     needs: detect-changes
     if: needs.detect-changes.outputs.src == 'true'
     permissions:
@@ -50,6 +51,7 @@ jobs:
     environment: Development
     concurrency:
       group: ${{ github.repository }}-dev
+      queue: max
     steps:
       - uses: frasermolyneux/actions/terraform-plan@977ddbedf7f5c6e2fae98ff1d6ec6a9c7669d778 # terraform-plan/v6.0.0
         with:

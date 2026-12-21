@@ -6,32 +6,39 @@
 
 ### Feature Development (feature/*, bugfix/*, hotfix/*)
 - **build-and-test.yml**: Runs on push to feature/bugfix/hotfix branches
-  - Build and test via `dotnet-ci` composite action (.NET 10 and 11 SDKs)
+  - Build and test `src/**` changes via `dotnet-ci` (.NET 10 and 11 SDKs); plan Development for `terraform/**` changes
   - No deployments
   - Purpose: Fast feedback loop for WIP changes
 
-### Pull Requests → main
-- **pr-verify.yml**: Validation pipeline (runs on PR open, updates, reopen, and ready for review)
-  - Build and test the solution via `dotnet-web-ci`, then publish the API web artifact
-  - Add `deploy-dev` to run Development Terraform plan+apply and deploy that artifact before merging
-  - Terraform plan for dev (skips for dependabot and copilot/* unless labeled)
-  - Terraform plan for prd (requires `run-prd-plan` label; copilot branches also require `run-dev-plan`)
-  - Concurrency groups prevent parallel dev/prd operations
+### Pull requests
+
+`pr-verify.yml` validates source events (`opened`, `synchronize`, `reopened` and `ready_for_review`). `pr-controls.yml` handles label additions in a separate check suite and calls the same jobs only for an eligible control. The matrix covers same-repository PRs, including `copilot/*` branches. Forks still build on non-draft source events but cannot run controls or environment jobs.
+
+| Event | Build and report | Development | Production |
+| --- | --- | --- | --- |
+| Non-draft source event | Required `build-and-test` via `dotnet-web-ci`, API artifact and test summary | Plan after successful build | Plan after successful build only if `run-prd-plan` is present |
+| Non-draft source event with `deploy-dev` | Same source validation | Apply and deploy instead of plan only, except for Dependabot | Same `run-prd-plan` rule |
+| Add `run-prd-plan` | Verify existing validation only; no build or report | None, even with `deploy-dev` present | Plan only if verification succeeds |
+| Add `deploy-dev` | Separate same-run build and artifact, no source summary | Apply and deploy on success, except for Dependabot | None, even with `run-prd-plan` present |
+| Draft, unrelated label addition, or any label removal | None | None | None |
+
+Add `run-prd-plan` after source validation succeeds. A read-only job (`actions: read` only, no checkout or environment) checks the latest non-draft source `build-and-test` for this PR's exact tested merge. Keep the source run name `PR Verify #<number> <action> <merge SHA>` intact. Feature pushes and control builds use different check names and cannot supply that evidence.
+
+Only the latest matching source run's latest attempt counts. The verifier waits up to 15 minutes for missing or pending validation. Stale, failed, cancelled or skipped validation cannot authorize a plan; there is no fallback to an earlier pass. Check the source run before retrying; reapply the label after valid evidence is available. A label is not a substitute for current checks or review.
+
+`deploy-dev` is ignored for Dependabot deployments, including the label-only build. App Service uses the artifact and `/info` version from the same run. Label controls cannot replace a running or pending source build. Only superseded builds are cancellable; Terraform and deployments share their environment's queue.
 
 ### Main Branch (on merge)
 - **deploy-prd.yml**: Promotion pipeline
-  - Build → Deploy Dev → Deploy Prd
-  - Uses `terraform-plan-and-apply` composite action
-  - Triggers: push to `main`, weekly schedule (Thu 3am UTC), manual dispatch
-  - Workflow-level concurrency serializes runs
+  - Pushes to `main` changing `src/**` or `terraform/**` promote through Development to Production. CI-only and documentation-only pushes do not enter deployment concurrency.
+  - Standard manual dispatch also covers both environments. The `maps-bootstrap` dispatch is restricted to `main` and delivers the Production app without Dev, Terraform apply or APIM import.
+  - Scheduled Production maintenance (Wednesday 06:00 UTC) skips Development, including its state check. It does not restore Dev.
 
 ### Scheduled & On-Demand
-- **codequality.yml**: Weekly Monday 3am UTC + on PR/push to main
-  - SonarCloud analysis
-- **deploy-dev.yml**: Manual dispatch
-  - Refresh dev environment without merging to main
+- **codequality.yml**: Monday 02:15 UTC, pushes to `main` and non-draft PR source events targeting `main`. Includes SonarCloud and DevOps Secure Scanning.
+- **destroy-development.yml**: Daily at 23:15 UTC or by manual dispatch. Development is ephemeral; check the teardown run before interpreting an absent environment.
+- **deploy-dev.yml**: Manual dispatch to restore or refresh Development, including APIM, without merging to `main`.
 - **copilot-setup-steps.yml**: Validates agent setup on workflow changes; manual dispatch available
-- **devops-secure-scanning.yml**: Weekly Thursday 2am UTC + PR/push to main; uploads SARIF results
 
 ### NuGet Packaging
 - **release-version-and-tag.yml**: Calculates semantic version with Nerdbank.GitVersioning on push to `main` (src changes) or manual dispatch; optionally tags release commits
@@ -47,68 +54,13 @@ dotnet build src/XtremeIdiots.Portal.Integrations.Servers.Api.V1/XtremeIdiots.Po
 dotnet test src --filter "FullyQualifiedName!~IntegrationTests"
 ```
 
-### Feature Branch → PR → Merge Flow
-
-```mermaid
-graph TD
-    A[Create feature branch] --> B[Make commits]
-    B --> C{Push to feature/bugfix/hotfix}
-    C --> D[build-and-test runs]
-    D --> E[Open PR to main]
-    E --> F[pr-verify triggers]
-    F --> G[Build & Test]
-    G --> H[Dev TF Plan]
-    H --> I{Add run-prd-plan label?}
-    I -->|Yes| J[Prd TF Plan]
-    I -->|No| K[Review & Approve]
-    J --> K
-    K --> L[Merge PR]
-    L --> M[deploy-prd triggers]
-    M --> N[Build & Test]
-    N --> O[Dev TF Apply]
-    O --> P[Deploy to Dev]
-    P --> Q[Prd TF Apply]
-    Q --> R[Deploy to Prd]
-    R --> S[release-version-and-tag]
-    S --> T{v* tag created?}
-    T -->|Yes| U[release-publish-nuget publishes NuGet]
-    T -->|No| V[No NuGet publish]
-    
-    style D fill:#e1f5ff
-    style F fill:#e1f5ff
-    style M fill:#ffe1e1
-    style O fill:#90EE90
-    style P fill:#90EE90
-    style Q fill:#FFB6C1
-    style R fill:#FFB6C1
-    style U fill:#e6ffe6
-```
-
-## Copilot Agent Flow
-
-- Copilot branches (`copilot/*`) skip Terraform plans by default in **pr-verify.yml**
-- Add `run-dev-plan` label to enable the dev plan; add both `run-dev-plan` and `run-prd-plan` to run the prd plan
-- Setup requirements are defined in **copilot-setup-steps.yml** (checkout + .NET 11.0.101)
-
 ## Composite Actions (frasermolyneux/actions)
 
 - **dotnet-web-ci**: Build, test, publish API artifact
+- **verify-pr-validation**: Check the current PR's source validation before a label-only Production plan
 - **terraform-plan** / **terraform-plan-and-apply**: Init, plan, and optionally apply
 - **deploy-app-service**: Deploy web/API app to Azure App Service
 - **dotnet-ci** and **publish-nuget-packages**: Used by NuGet tag/publish flow
-
-## Quick Reference
-
-| Scenario                | Workflow                | Trigger                  | Terraform     | Deploy  | NuGet        |
-| ----------------------- | ----------------------- | ------------------------ | ------------- | ------- | ------------ |
-| Feature commit          | build-and-test          | Push to feature/bugfix   | ❌             | ❌       | ❌            |
-| PR validation           | pr-verify               | PR to main               | Dev plan      | ❌       | ❌            |
-| Merge to main           | deploy-prd              | Push to main             | Dev+Prd apply | Dev+Prd | ❌            |
-| Manual dev refresh      | deploy-dev              | Manual dispatch          | Dev apply     | Dev     | ❌            |
-| Code quality            | codequality             | Monday 3am UTC + PR/push | ❌             | ❌       | ❌            |
-| Security scanning       | devops-secure-scanning  | Thursday 2am UTC + PR    | ❌             | ❌       | ❌            |
-| Version/tag calculation | release-version-and-tag | Push to main (src)       | ❌             | ❌       | Prepares tag |
-| Publish NuGet release   | release-publish-nuget   | After successful tagging | ❌             | ❌       | ✅            |
 
 ## Environment Variables
 

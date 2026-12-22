@@ -96,10 +96,10 @@ public partial class Quake3RconClient(ILogger logger) : IRconClient, IPlayerRost
             var qPort = match.Groups["qPort"].Value;
             var rate = match.Groups["rate"].Value;
 
-            int.TryParse(num, out int numInt);
-            int.TryParse(score, out int scoreInt);
-            int.TryParse(ping, out int pingInt);
-            int.TryParse(rate, out int rateInt);
+            var numInt = int.TryParse(num, out int parsedNum) ? parsedNum : 0;
+            var scoreInt = int.TryParse(score, out int parsedScore) ? parsedScore : 0;
+            var pingInt = int.TryParse(ping, out int parsedPing) ? parsedPing : 0;
+            var rateInt = int.TryParse(rate, out int parsedRate) ? parsedRate : 0;
 
             _logger.LogDebug("[{GameServerId}] Player in slot {Slot} parsed from result", ServerId, numInt);
 

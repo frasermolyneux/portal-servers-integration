@@ -8,6 +8,7 @@ Make focused changes within this repository and follow its existing .NET, test, 
 - Put tests beside the affected implementation and exclude integration tests unless their external prerequisites are available.
 - Use managed identity/OIDC configuration; never add credentials or client secrets.
 - Treat Terraform backend, remote-state, provider, output, and deployment wiring as compatibility-sensitive.
+- Follow the [PR Verify event matrix](../docs/development-workflows.md#pull-requests). Keep label events in PR Controls. Do not rebuild for a Production plan label or treat a skipped control job as source validation.
 
 Repository structure, commands, and material operational constraints are documented in `AGENTS.md`.
 

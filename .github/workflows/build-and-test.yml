@@ -26,6 +26,7 @@ jobs:
             terraform:terraform/**
 
   build-and-test:
+    name: Feature build and test
     needs: detect-changes
     if: needs.detect-changes.outputs.src == 'true'
     permissions:

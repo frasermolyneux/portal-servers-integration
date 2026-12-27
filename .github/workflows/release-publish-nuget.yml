@@ -45,7 +45,7 @@ jobs:
 
     - name: Publish to NuGet.org
       if: env.HAS_RELEASE_TAG == 'true'
-      uses: frasermolyneux/actions/publish-nuget-packages@f335f9f14d0062304978193d016f4a43a2e797f4 # publish-nuget-packages/v3.0.0
+      uses: frasermolyneux/actions/publish-nuget-packages@f7720b1effb4faf1a242e9fb0a6e05914ab66407 # publish-nuget-packages/v3.1.0
       with:
         artifact-name: nuget-packages
         artifact-run-id: ${{ github.event.workflow_run.id }}

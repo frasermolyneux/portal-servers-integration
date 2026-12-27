@@ -26,8 +26,8 @@
     <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.16" />
 	<PackageReference Include="Microsoft.Extensions.Configuration.UserSecrets" Version="10.0.16" />
 	<PackageReference Include="MX.Api.Abstractions" Version="3.0.2" />
-	<PackageReference Include="XtremeIdiots.Portal.Repository.Abstractions.V1" Version="6.0.2" />
-	<PackageReference Include="XtremeIdiots.Portal.Settings.Contracts.V1" Version="6.0.2" />
+	<PackageReference Include="XtremeIdiots.Portal.Repository.Abstractions.V1" Version="6.0.4" />
+	<PackageReference Include="XtremeIdiots.Portal.Settings.Contracts.V1" Version="6.0.4" />
   </ItemGroup>
 
   <ItemGroup>

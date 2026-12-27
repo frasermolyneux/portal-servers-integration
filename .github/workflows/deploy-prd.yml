@@ -41,7 +41,7 @@ jobs:
           exit 1
 
       - id: changes
-        uses: frasermolyneux/actions/detect-changes@f335f9f14d0062304978193d016f4a43a2e797f4 # detect-changes/v3.0.0
+        uses: frasermolyneux/actions/detect-changes@f7720b1effb4faf1a242e9fb0a6e05914ab66407 # detect-changes/v3.1.0
         with:
           filters: |
             src:src/**
@@ -81,7 +81,7 @@ jobs:
       - terraform-state-check-dev
     steps:
       - id: v1-ci
-        uses: frasermolyneux/actions/dotnet-web-ci@a6271c58ed8e8f3b6fbdb738ac7566863fdc38c8 # dotnet-web-ci/v3.0.1
+        uses: frasermolyneux/actions/dotnet-web-ci@2e47693dc3cf8a5d79b9d2bd699d64ac328a12f5 # dotnet-web-ci/v4.0.0
         with:
           test-reporting: "true"
           dotnet-project: "XtremeIdiots.Portal.Integrations.Servers.Api.V1"
@@ -219,7 +219,7 @@ jobs:
     concurrency:
       group: ${{ github.repository }}-dev
     steps:
-      - uses: frasermolyneux/actions/apim-api-import@a6271c58ed8e8f3b6fbdb738ac7566863fdc38c8 # apim-api-import/v1.0.4
+      - uses: frasermolyneux/actions/apim-api-import@2e47693dc3cf8a5d79b9d2bd699d64ac328a12f5 # apim-api-import/v4.0.0
         with:
           api-id: "servers-integration-api-v1"
           api-display-name: "Servers Integration API"
@@ -348,7 +348,7 @@ jobs:
     concurrency:
       group: ${{ github.repository }}-prd
     steps:
-      - uses: frasermolyneux/actions/apim-api-import@a6271c58ed8e8f3b6fbdb738ac7566863fdc38c8 # apim-api-import/v1.0.4
+      - uses: frasermolyneux/actions/apim-api-import@2e47693dc3cf8a5d79b9d2bd699d64ac328a12f5 # apim-api-import/v4.0.0
         with:
           api-id: "servers-integration-api-v1"
           api-display-name: "Servers Integration API"

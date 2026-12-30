@@ -16,7 +16,7 @@ public class Quake3QueryClientHostnameIntegrationTests
         var endpoint = (IPEndPoint)server.Client.LocalEndPoint!;
         var receiveAndRespond = Task.Run(async () =>
         {
-            var request = await server.ReceiveAsync();
+            var request = await server.ReceiveAsync().WaitAsync(TimeSpan.FromSeconds(10));
             byte[] response =
             [
                 0xFF, 0xFF, 0xFF, 0xFF,
@@ -29,8 +29,8 @@ public class Quake3QueryClientHostnameIntegrationTests
         var client = new Quake3QueryClient(NullLogger.Instance);
         client.Configure("127.0.0.1", endpoint.Port);
 
-        var statusTask = Task.Run(() => client.GetServerStatus());
-        await receiveAndRespond;
+        var statusTask = Task.Run(() => client.GetServerStatus()).WaitAsync(TimeSpan.FromSeconds(10));
+        await Task.WhenAll(receiveAndRespond, statusTask);
         var status = await statusTask;
 
         Assert.Equal("Loopback Server", status.ServerName);
@@ -41,12 +41,12 @@ public class Quake3QueryClientHostnameIntegrationTests
     {
         using var server = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
         var endpoint = (IPEndPoint)server.Client.LocalEndPoint!;
-        var receiveRequest = server.ReceiveAsync();
+        var receiveRequest = server.ReceiveAsync().WaitAsync(TimeSpan.FromSeconds(10));
 
         var client = new Quake3QueryClient(NullLogger.Instance);
         client.Configure("127.0.0.1", endpoint.Port);
 
-        var query = Task.Run(() => client.GetServerStatus());
+        var query = Task.Run(() => client.GetServerStatus()).WaitAsync(TimeSpan.FromSeconds(10));
         await receiveRequest;
 
         await Assert.ThrowsAsync<SocketException>(async () => await query);

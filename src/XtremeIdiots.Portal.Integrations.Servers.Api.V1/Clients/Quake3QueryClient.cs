@@ -123,7 +123,9 @@ public partial class Quake3QueryClient(ILogger logger) : IQueryClient
             var remoteIpEndPoint = new IPEndPoint(IPAddress.Any, 0);
 
             udpClient = new UdpClient() { Client = { SendTimeout = 5000, ReceiveTimeout = 5000 } };
-            udpClient.Connect(Hostname, QueryPort);
+            var hostname = Hostname;
+            ArgumentNullException.ThrowIfNull(hostname);
+            udpClient.Connect(hostname, QueryPort);
             udpClient.Send(commandBytes, commandBytes.Length);
 
             var datagrams = new List<string>();

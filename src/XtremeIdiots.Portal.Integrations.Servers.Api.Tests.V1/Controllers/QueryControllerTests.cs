@@ -9,6 +9,8 @@ using Newtonsoft.Json;
 using System.Net;
 using XtremeIdiots.Portal.Integrations.Servers.Api.Controllers.V1;
 using XtremeIdiots.Portal.Integrations.Servers.Api.Interfaces.V1;
+using XtremeIdiots.Portal.Integrations.Servers.Api.V1.Constants;
+using XtremeIdiots.Portal.Repository.Abstractions.Constants.V1;
 using XtremeIdiots.Portal.Repository.Abstractions.Models.V1.GameServers;
 using XtremeIdiots.Portal.Repository.Api.Client.V1;
 
@@ -58,6 +60,37 @@ public class QueryControllerTests
     }
 
     [Fact]
+    public async Task GetServerStatus_WhenGameTypeIsUnsupported_ReturnsBadRequest()
+    {
+        var gameServerId = Guid.NewGuid();
+        var json = JsonConvert.SerializeObject(new
+        {
+            GameServerId = gameServerId,
+            GameType = (int)GameType.TeamSpeak3,
+            Hostname = "127.0.0.1",
+            QueryPort = 9987
+        });
+        var gameServerDto = JsonConvert.DeserializeObject<GameServerDto>(json)!;
+        Assert.Equal(25, (int)gameServerDto.GameType);
+
+        _mockRepositoryApiClient
+            .Setup(x => x.GameServers.V1.GetGameServer(gameServerId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ApiResult<GameServerDto>(
+                HttpStatusCode.OK,
+                new ApiResponse<GameServerDto>(gameServerDto)));
+
+        _mockQueryClientFactory
+            .Setup(x => x.CreateInstance(GameType.TeamSpeak3, "127.0.0.1", 9987))
+            .Throws(new NotSupportedException());
+
+        var result = await CreateController().GetServerStatus(gameServerId);
+
+        var objectResult = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(400, objectResult.StatusCode);
+        Assert.Contains(ErrorCodes.OPERATION_NOT_SUPPORTED_FOR_GAME_TYPE, JsonConvert.SerializeObject(objectResult.Value));
+    }
+
+    [Fact]
     public async Task GetServerStatus_WhenQuerySucceeds_ReturnsOkResult()
     {
         // Arrange
@@ -84,7 +117,7 @@ public class QueryControllerTests
         mockQueryClient.Setup(x => x.GetServerStatus()).ReturnsAsync(mockQueryResponse.Object);
 
         _mockQueryClientFactory
-            .Setup(x => x.CreateInstance(It.IsAny<Repository.Abstractions.Constants.V1.GameType>(), "127.0.0.1", 28960))
+            .Setup(x => x.CreateInstance(It.IsAny<GameType>(), "127.0.0.1", 28960))
             .Returns(mockQueryClient.Object);
 
         var controller = CreateController();
@@ -115,7 +148,7 @@ public class QueryControllerTests
         mockQueryClient.Setup(x => x.GetServerStatus()).ThrowsAsync(new Exception("Connection failed"));
 
         _mockQueryClientFactory
-            .Setup(x => x.CreateInstance(It.IsAny<Repository.Abstractions.Constants.V1.GameType>(), "127.0.0.1", 28960))
+            .Setup(x => x.CreateInstance(It.IsAny<GameType>(), "127.0.0.1", 28960))
             .Returns(mockQueryClient.Object);
 
         var controller = CreateController();
@@ -156,7 +189,7 @@ public class QueryControllerTests
         var mockQueryClient = new Mock<IQueryClient>();
 
         _mockQueryClientFactory
-            .Setup(x => x.CreateInstance(It.IsAny<Repository.Abstractions.Constants.V1.GameType>(), "127.0.0.1", 28960))
+            .Setup(x => x.CreateInstance(It.IsAny<GameType>(), "127.0.0.1", 28960))
             .Returns(mockQueryClient.Object);
 
         var controller = CreateController();

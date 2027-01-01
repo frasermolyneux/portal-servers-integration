@@ -45,7 +45,17 @@ public class QueryController(
             return new ApiResponse<ServerQueryStatusResponseDto>(new ApiError(ErrorCodes.GAME_SERVER_NOT_FOUND, $"The game server with ID '{gameServerId}' does not exist.")).ToNotFoundResult();
         }
 
-        var queryClient = queryClientFactory.CreateInstance(gameServerApiResponse.Result.Data.GameType, gameServerApiResponse.Result.Data.Hostname, gameServerApiResponse.Result.Data.QueryPort);
+        IQueryClient queryClient;
+        try
+        {
+            queryClient = queryClientFactory.CreateInstance(gameServerApiResponse.Result.Data.GameType, gameServerApiResponse.Result.Data.Hostname, gameServerApiResponse.Result.Data.QueryPort);
+        }
+        catch (NotSupportedException)
+        {
+            return new ApiResponse<ServerQueryStatusResponseDto>(new ApiError(
+                ErrorCodes.OPERATION_NOT_SUPPORTED_FOR_GAME_TYPE,
+                $"Query operations are not supported for {gameServerApiResponse.Result.Data.GameType} game servers.")).ToBadRequestResult();
+        }
 
         var operation = telemetryClient.StartOperation<DependencyTelemetry>("QueryServerStatus");
         operation.Telemetry.Type = $"{gameServerApiResponse.Result.Data.GameType}Server";
